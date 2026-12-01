@@ -17,6 +17,9 @@ O backend usa exclusivamente a configuração externa do Spring Boot. Nenhuma bi
 | `INTEGRATIONS_BRASILAPI_URL` | cliente BrasilAPI | não | endpoint público atual |
 | `INTEGRATIONS_VIACEP_URL` | cliente ViaCEP | não | endpoint público atual |
 | `APP_CORS_ALLOWED_ORIGIN` | CORS MVC | não | `http://localhost:4200` |
+| `AUTH_JWT_SECRET_BASE64` | assinatura HS256 | sim | nenhum. Use Base64 de pelo menos 32 bytes aleatórios |
+| `AUTH_JWT_ISSUER` | emissão e validação do JWT | não | `https://atlas-carteira.local` |
+| `AUTH_JWT_LIFETIME` | duração do JWT em ISO 8601 | não | `PT15M` |
 
 O perfil `dev` rejeita senha e tokens ausentes, vazios ou compostos apenas por espaços. A mensagem identifica somente o nome da variável. Os perfis de teste usam tokens inequivocamente fictícios e endpoints loopback; os provedores reais devem continuar substituídos por doubles/stubs nos testes.
 
@@ -29,6 +32,7 @@ $env:SPRING_PROFILES_ACTIVE = 'dev'
 $env:DB_PASSWORD = '<obter-do-cofre-local>'
 $env:BRAPI_TOKEN = '<obter-do-cofre-local>'
 $env:TWELVEDATA_API_KEY = '<obter-do-cofre-local>'
+$env:AUTH_JWT_SECRET_BASE64 = '<obter-do-cofre-local>'
 ./mvnw.cmd spring-boot:run
 ```
 
@@ -39,6 +43,7 @@ SPRING_PROFILES_ACTIVE=dev \
 DB_PASSWORD='<obter-do-cofre-local>' \
 BRAPI_TOKEN='<obter-do-cofre-local>' \
 TWELVEDATA_API_KEY='<obter-do-cofre-local>' \
+AUTH_JWT_SECRET_BASE64='<obter-do-cofre-local>' \
 ./mvnw spring-boot:run
 ```
 

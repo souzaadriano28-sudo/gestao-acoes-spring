@@ -19,7 +19,7 @@ public class CorsConfig implements WebMvcConfigurer {
         registry.addMapping("/**") // Libera todos os endpoints (/acoes, /carteira, etc)
                 .allowedOrigins(allowedOrigin)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                .allowedHeaders("Content-Type", "X-CSRF-TOKEN")
+                .allowedHeaders("Content-Type", "X-CSRF-TOKEN", "Authorization")
                 .allowCredentials(true)
                 .maxAge(3600);
     }

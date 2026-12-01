@@ -1,7 +1,10 @@
 package com.trabalho.gestao_acoes.domains;
 
+import com.trabalho.gestao_acoes.domains.enums.AccountRole;
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "user_account")
@@ -20,6 +23,15 @@ public class UserAccount {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+    @Column(name = "role_user", nullable = false)
+    private boolean userRole = true;
+
+    @Column(name = "role_admin", nullable = false)
+    private boolean adminRole;
+
+    @Column(name = "auth_version", nullable = false)
+    private long authVersion;
 
     @Column(name = "failed_attempts", nullable = false)
     private int failedAttempts;
@@ -59,7 +71,27 @@ public class UserAccount {
         this.updatedAt = now;
     }
     public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public long getAuthVersion() { return authVersion; }
+
+    public Set<AccountRole> roles() {
+        EnumSet<AccountRole> roles = EnumSet.noneOf(AccountRole.class);
+        if (userRole) roles.add(AccountRole.USER);
+        if (adminRole) roles.add(AccountRole.ADMIN);
+        return roles;
+    }
+
+    public void assignBootstrapRole() {
+        userRole = false;
+        adminRole = true;
+    }
+
+    public void changeAccess(boolean enabled, Set<AccountRole> roles, Instant now) {
+        if (this.enabled && !enabled) authVersion++;
+        this.enabled = enabled;
+        this.userRole = roles.contains(AccountRole.USER);
+        this.adminRole = roles.contains(AccountRole.ADMIN);
+        this.updatedAt = now;
+    }
     
     public int getFailedAttempts() { return failedAttempts; }
     public Instant getFailureWindowStartedAt() { return failureWindowStartedAt; }

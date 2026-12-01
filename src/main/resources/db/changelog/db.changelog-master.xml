@@ -14,4 +14,5 @@
     <include file="db/changelog/changes/008-acao-owner-market-uniqueness.xml"/>
     <include file="db/changelog/changes/009-operation-ledger-and-average-cost.xml"/>
     <include file="db/changelog/changes/010-operation-realized-result.xml"/>
+    <include file="db/changelog/changes/011-account-roles.xml"/>
 </databaseChangeLog>

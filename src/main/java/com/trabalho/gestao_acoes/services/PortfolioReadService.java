@@ -218,7 +218,8 @@ public class PortfolioReadService {
 
     private QuoteProvenanceDTO quoteProvenance(Acao asset) {
         String currency = requireCurrency(asset.getMoeda());
-        if (asset.getCotacaoAtual() == null || asset.getCotacaoAtual().signum() <= 0 || asset.getQuoteProvider() == null
+        if (asset.getCotacaoAtual() == null || asset.getCotacaoAtual().signum() <= 0
+                || asset.getQuoteProvider() == null || asset.getQuoteProvider().isBlank()
                 || asset.getQuoteSourceType() == null || asset.getQuoteReferenceAt() == null || asset.getQuoteFetchedAt() == null
                 || asset.getQuoteReferenceKind() == null || asset.getQuoteReferenceAt().isAfter(asset.getQuoteFetchedAt())
                 || asset.getQuoteFetchedAt().isAfter(clock.instant())) {

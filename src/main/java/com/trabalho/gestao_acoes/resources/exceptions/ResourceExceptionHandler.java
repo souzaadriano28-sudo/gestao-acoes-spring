@@ -34,6 +34,11 @@ public class ResourceExceptionHandler {
         return response(ex.getStatus(), ex.getCode(), ex.getMessage(), request, fields);
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<StandardError> forbidden(HttpServletRequest request) {
+        return response(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Acesso não autorizado.", request, List.of());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<StandardError> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         List<StandardError.FieldViolation> fields = ex.getBindingResult().getFieldErrors().stream()

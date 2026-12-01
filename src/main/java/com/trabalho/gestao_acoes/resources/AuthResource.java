@@ -1,6 +1,8 @@
 package com.trabalho.gestao_acoes.resources;
 
 import com.trabalho.gestao_acoes.services.AuthService;
+import com.trabalho.gestao_acoes.services.JwtTokenService;
+import com.trabalho.gestao_acoes.config.AccountPrincipal;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,28 +29,40 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 public class AuthResource {
     private static final Logger log=LoggerFactory.getLogger(AuthResource.class);
     private final AuthService authService; private final HttpSessionSecurityContextRepository contextRepository; private final HttpSessionCsrfTokenRepository csrfRepository;
-    public AuthResource(AuthService authService, HttpSessionSecurityContextRepository contextRepository, HttpSessionCsrfTokenRepository csrfRepository){this.authService=authService;this.contextRepository=contextRepository;this.csrfRepository=csrfRepository;}
+    private final JwtTokenService jwtTokens;
+    public AuthResource(AuthService authService, HttpSessionSecurityContextRepository contextRepository,
+            HttpSessionCsrfTokenRepository csrfRepository, JwtTokenService jwtTokens) {
+        this.authService=authService;this.contextRepository=contextRepository;this.csrfRepository=csrfRepository;
+        this.jwtTokens=jwtTokens;
+    }
     @GetMapping("/csrf")
     public ResponseEntity<CsrfResponse> csrf(CsrfToken token){ return noStore(new CsrfResponse(token.getToken(),token.getHeaderName(),token.getParameterName())); }
     @PostMapping("/login")
-    public ResponseEntity<SessionResponse> login(@Valid @RequestBody LoginRequest body,HttpServletRequest request,HttpServletResponse response){
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest body,HttpServletRequest request,HttpServletResponse response){
         Authentication authentication=authService.authenticate(body.username(),body.password(),request);
-        request.changeSessionId();
-        SecurityContext context=SecurityContextHolder.createEmptyContext(); context.setAuthentication(authentication); SecurityContextHolder.setContext(context);
-        contextRepository.saveContext(context,request,response); csrfRepository.saveToken(null,request,response);
-        return noStore(new SessionResponse(true,authentication.getName()));
+        String accessToken = jwtTokens.issue(authentication);
+        startCompatibilitySession(authentication, request, response);
+        return noStore(new LoginResponse(true, username(authentication), accessToken, "Bearer"));
     }
     @PostMapping("/register")
     public ResponseEntity<SessionResponse> register(@Valid @RequestBody RegisterRequest body,HttpServletRequest request,HttpServletResponse response){
         Authentication authentication=authService.register(body.username(),body.email(),body.password(),body.passwordConfirmation(),body.termsAccepted(),request);
+        startCompatibilitySession(authentication, request, response);
+        return noStore(new SessionResponse(true,username(authentication)));
+    }
+
+    private void startCompatibilitySession(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         request.changeSessionId();
         SecurityContext context=SecurityContextHolder.createEmptyContext(); context.setAuthentication(authentication); SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context,request,response); csrfRepository.saveToken(null,request,response);
-        return noStore(new SessionResponse(true,authentication.getName()));
+    }
+
+    private static String username(Authentication authentication) {
+        return ((AccountPrincipal) authentication.getPrincipal()).username();
     }
 
     @GetMapping("/session")
-    public ResponseEntity<SessionResponse> session(Authentication authentication){ return noStore(new SessionResponse(true,authentication.getName())); }
+    public ResponseEntity<SessionResponse> session(Authentication authentication){ return noStore(new SessionResponse(true,username(authentication))); }
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request,HttpServletResponse response,Authentication authentication){
         new SecurityContextLogoutHandler().logout(request,response,authentication); expireCookie(response); log.info("Administrative logout completed");
@@ -68,6 +82,7 @@ public class AuthResource {
     public record LoginRequest(@NotBlank @Size(max=64) String username,@NotBlank @Size(max=128) String password){}
     public record RegisterRequest(@NotBlank @Size(min=3, max=64) String username, @NotBlank @Size(max=255) @jakarta.validation.constraints.Email String email, @NotBlank @Size(min=12, max=128) String password, @NotBlank String passwordConfirmation, @jakarta.validation.constraints.AssertTrue boolean termsAccepted){}
     public record SessionResponse(boolean authenticated,String username){}
+    public record LoginResponse(boolean authenticated, String username, String accessToken, String tokenType) {}
     public record CsrfResponse(String token,String headerName,String parameterName){}
     public record AuthFailure(String code,String message){}
 

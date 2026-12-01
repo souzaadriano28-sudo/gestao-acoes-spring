@@ -17,7 +17,7 @@ Os nomes explícitos de PK, FK, unique e check estão no changelog. Os scripts e
 
 1. Crie um banco vazio no PostgreSQL 17 e um usuário com privilégios apenas sobre esse banco/schema.
 2. Exporte as variáveis descritas em `runtime-configuration.md`.
-3. Inicie a aplicação. Confirme três linhas em `databasechangelog`, o lock liberado em `databasechangeloglock` e a inicialização do JPA em modo `validate`.
+3. Inicie a aplicação. Confirme 16 linhas em `databasechangelog`, o lock liberado em `databasechangeloglock` e a inicialização do JPA em modo `validate`.
 4. Reinicie e confirme que nenhum changeset foi reaplicado.
 
 ## Adoção de PostgreSQL existente
@@ -32,6 +32,8 @@ Este procedimento é administrativo, deliberadamente manual e deve ser ensaiado 
 6. Somente após equivalência exata, um operador autorizado pode executar manualmente o comando `liquibase changelog-sync` apontando para `src/main/resources/db/changelog/db.changelog-master.xml` e para a cópia aprovada. O projeto não contém startup, teste ou script que execute `changelog-sync`.
 7. Inicie a aplicação com Liquibase habilitado e Hibernate `validate`; confira histórico, contagens, IDs, posição da carteira e uma operação transacional controlada.
 8. Repita a janela no banco alvo somente após aprovação das evidências e com plano de restauração disponível.
+
+Para um banco que já tem histórico Liquibase, use a atualização normal para aplicar `011-account-roles`. A verificação de equivalência desta versão exige a estrutura de papéis e o registro de controle da migração. Para adotar um banco sem histórico que ainda está no schema anterior, conclua a adoção com a versão correspondente a esse schema e execute a atualização normal depois.
 
 Nunca use `clear-checksums`, nunca apague o lock enquanto houver migração ativa e nunca marque uma estrutura divergente como baseline. Para changesets reversíveis e schema inicial descartável, use o rollback Liquibase testado. Para normalização de dados ou qualquer perda, pare o tráfego e restaure o backup verificado.
 

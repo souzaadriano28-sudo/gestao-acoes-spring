@@ -1,6 +1,8 @@
 package com.trabalho.gestao_acoes.security;
 
 import com.trabalho.gestao_acoes.repositories.UserAccountRepository;
+import com.trabalho.gestao_acoes.repositories.AccountAdministrationGuard;
+import com.trabalho.gestao_acoes.domains.enums.AccountRole;
 import com.trabalho.gestao_acoes.config.AuthProperties;
 import com.trabalho.gestao_acoes.services.AdminBootstrapService;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DirtiesContext
 class AdminBootstrapConcurrencyIntegrationTest {
     @Autowired UserAccountRepository users;
+    @Autowired AccountAdministrationGuard guard;
     @Autowired com.trabalho.gestao_acoes.repositories.PortfolioRepository portfolios;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
     @Autowired AuthProperties properties;
@@ -29,8 +32,8 @@ class AdminBootstrapConcurrencyIntegrationTest {
     @Test void concurrentFirstBootstrapCreatesExactlyOneAdministrator() throws Exception {
         portfolios.deleteAll();
         users.deleteAll();
-        AdminBootstrapService firstBootstrap = new AdminBootstrapService(users, portfolios, encoder, properties, clock, transactionManager);
-        AdminBootstrapService secondBootstrap = new AdminBootstrapService(users, portfolios, encoder, properties, clock, transactionManager);
+        AdminBootstrapService firstBootstrap = new AdminBootstrapService(users, portfolios, guard, encoder, properties, clock, transactionManager);
+        AdminBootstrapService secondBootstrap = new AdminBootstrapService(users, portfolios, guard, encoder, properties, clock, transactionManager);
         CountDownLatch ready=new CountDownLatch(2);CountDownLatch start=new CountDownLatch(1);
         var executor=Executors.newFixedThreadPool(2);
         try {
@@ -41,5 +44,6 @@ class AdminBootstrapConcurrencyIntegrationTest {
         assertThat(users.count()).isEqualTo(1);
         var user=users.findByUsername("concurrent-admin").orElseThrow();
         assertThat(encoder.matches("Concurrent-runtime-password-123!",user.getPasswordHash())).isTrue();
+        assertThat(user.roles()).containsExactly(AccountRole.ADMIN);
     }
 }

@@ -59,14 +59,19 @@ BEGIN
       ('exchange_rate_snapshot','provider','character varying','NO',80,NULL,NULL),
       ('exchange_rate_snapshot','reference_at','timestamp with time zone','NO',NULL,NULL,NULL),
       ('exchange_rate_snapshot','fetched_at','timestamp with time zone','NO',NULL,NULL,NULL),
-      ('exchange_rate_snapshot','reference_kind','character varying','NO',60,NULL,NULL)
+      ('exchange_rate_snapshot','reference_kind','character varying','NO',60,NULL,NULL),
+      ('user_account','role_user','boolean','NO',NULL,NULL,NULL),
+      ('user_account','role_admin','boolean','NO',NULL,NULL,NULL),
+      ('user_account','auth_version','bigint','NO',NULL,NULL,NULL),
+      ('account_administration_guard','id','integer','NO',NULL,NULL,NULL),
+      ('account_administration_guard','bootstrap_complete','boolean','NO',NULL,NULL,NULL)
   ), actual AS (
     SELECT table_name, column_name, data_type, is_nullable,
            CASE WHEN data_type='character varying' THEN character_maximum_length END AS character_maximum_length,
            CASE WHEN data_type='numeric' THEN numeric_precision END AS numeric_precision,
            CASE WHEN data_type='numeric' THEN numeric_scale END AS numeric_scale
     FROM information_schema.columns
-    WHERE table_schema = current_schema() AND table_name IN ('acao','corretora','transacao','posicao_carteira','exchange_rate_snapshot')
+    WHERE table_schema = current_schema() AND table_name IN ('acao','corretora','transacao','posicao_carteira','exchange_rate_snapshot','user_account','account_administration_guard')
   )
   SELECT concat(e.table_name,'.',e.column_name) INTO missing_column FROM expected e
   LEFT JOIN actual a ON (a.table_name,a.column_name,a.data_type,a.is_nullable,
@@ -83,16 +88,18 @@ BEGIN
     ('posicao_carteira','id'),('posicao_carteira','quantidade_total'),('posicao_carteira','preco_medio'),('posicao_carteira','acao_id'),('posicao_carteira','corretora_id'),('posicao_carteira','portfolio_id'),('posicao_carteira','resultado_realizado'),
     ('exchange_rate_snapshot','id'),('exchange_rate_snapshot','base_currency'),('exchange_rate_snapshot','quote_currency'),('exchange_rate_snapshot','rate'),('exchange_rate_snapshot','source_type'),('exchange_rate_snapshot','provider'),('exchange_rate_snapshot','reference_at'),('exchange_rate_snapshot','fetched_at'),('exchange_rate_snapshot','reference_kind'),
     ('user_account','id'),('user_account','username'),('user_account','email'),('user_account','password_hash'),('user_account','enabled'),('user_account','failed_attempts'),('user_account','failure_window_started_at'),('user_account','locked_until'),('user_account','created_at'),('user_account','updated_at'),('user_account','version'),
+    ('user_account','role_user'),('user_account','role_admin'),('user_account','auth_version'),
+    ('account_administration_guard','id'),('account_administration_guard','bootstrap_complete'),
     ('portfolio','id'),('portfolio','name'),('portfolio','owner_id'),('portfolio','created_at'))
   SELECT concat(c.table_name,'.',c.column_name) INTO unexpected_column
   FROM information_schema.columns c LEFT JOIN expected e USING (table_name,column_name)
-  WHERE c.table_schema=current_schema() AND c.table_name IN ('acao','corretora','transacao','posicao_carteira','exchange_rate_snapshot','user_account','portfolio')
+  WHERE c.table_schema=current_schema() AND c.table_name IN ('acao','corretora','transacao','posicao_carteira','exchange_rate_snapshot','user_account','portfolio','account_administration_guard')
     AND e.column_name IS NULL LIMIT 1;
   IF unexpected_column IS NOT NULL THEN RAISE EXCEPTION 'schema equivalence: unexpected column %', unexpected_column; END IF;
 
   SELECT required.name INTO missing_constraint FROM (VALUES
     ('pk_acao'),('pk_corretora'),('pk_transacao'),('pk_posicao_carteira'),('pk_exchange_rate_snapshot'),
-    ('pk_user_account'),('pk_portfolio'),
+    ('pk_user_account'),('pk_portfolio'),('pk_account_administration_guard'),
     ('uk_acao_ticker_market_owner'),('uk_corretora_cnpj_owner'),('uk_posicao_acao_corretora_portfolio'),('uk_exchange_rate_pair'),('uk_transacao_portfolio_idempotency'),
     ('uk_user_account_username'),('uk_user_account_email'),
     ('fk_transacao_acao'),('fk_transacao_corretora'),('fk_posicao_acao'),('fk_posicao_corretora'),
@@ -101,6 +108,10 @@ BEGIN
     ('ck_exchange_rate_positive'),('ck_corretora_regulatory_status')) required(name)
   WHERE NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname=required.name) LIMIT 1;
   IF missing_constraint IS NOT NULL THEN RAISE EXCEPTION 'schema equivalence: missing constraint %', missing_constraint; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM account_administration_guard WHERE id = 1) THEN
+    RAISE EXCEPTION 'schema equivalence: missing account administration guard row';
+  END IF;
 
   -- Names alone are not enough: the ownership-scoped unique keys must have their
   -- exact expected columns and order.
