@@ -69,8 +69,9 @@ class AuthSecurityIntegrationTest {
         MockHttpSession authenticated=(MockHttpSession)login.getRequest().getSession(false);
         assertThat(authenticated.getId()).isNotEqualTo(oldId);
         mvc.perform(get("/auth/session").session(authenticated)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("atlas-test-admin"));
-        mvc.perform(get("/corretoras").session(authenticated)).andExpect(status().isOk());
-        mvc.perform(get("/acoes").session(authenticated)).andExpect(status().isOk());
+        mvc.perform(get("/admin/usuarios").session(authenticated)).andExpect(status().isOk());
+        mvc.perform(get("/corretoras").session(authenticated)).andExpect(status().isForbidden());
+        mvc.perform(get("/acoes").session(authenticated)).andExpect(status().isForbidden());
 
         mvc.perform(post("/auth/logout").session(authenticated).header("X-CSRF-TOKEN",initial.token()))
                 .andExpect(status().isForbidden());

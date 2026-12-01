@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.security.test.context.support.WithMockUser;
+import com.trabalho.gestao_acoes.config.AccountPrincipal;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -54,9 +56,14 @@ public class UserIsolationIntegrationTest {
         portfolios.save(new Portfolio("bob", bob, Instant.now()));
     }
 
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
-    @WithMockUser(username = "alice")
     void aliceCreatesResources() {
+        SecurityContextHolder.getContext().setAuthentication(AccountPrincipal.authentication(alice));
         Corretora corretora = new Corretora(null, "11111111111111", "Alice Broker", "Alice Fantasia", null, null, "12345678", "Rua A", null, null, null, null, null, null, null, LocalDateTime.now());
         corretora.setOwner(alice);
         corretora.setRegulatoryStatus(com.trabalho.gestao_acoes.domains.enums.RegulatoryStatus.VERIFIED);
@@ -76,8 +83,8 @@ public class UserIsolationIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "bob")
     void bobCannotSeeAliceResources() {
+        SecurityContextHolder.getContext().setAuthentication(AccountPrincipal.authentication(bob));
         // Alice setup (using repository directly so it ignores security context of Bob)
         Corretora aliceCorretora = new Corretora(null, "11111111111111", "Alice Broker", "Alice Fantasia", null, null, "12345678", "Rua A", null, null, null, null, null, null, null, LocalDateTime.now());
         aliceCorretora.setOwner(alice);

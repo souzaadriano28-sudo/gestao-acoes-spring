@@ -69,6 +69,26 @@ class PortfolioReadServiceTest {
         assertThat(dashboard.positions().get(0).marketValue().value()).isNull();
     }
 
+    @Test void blankQuoteProviderKeepsCostAndMakesQuoteDependentMetricsUnavailable() {
+        var asset = asset(1L, "PETR4", "BRASIL", "BRL", "20", NOW.minusSeconds(60));
+        asset.setQuoteProvider("   ");
+        when(positions.findAllDetailed(3L)).thenReturn(List.of(position(1L, asset, broker(), 2, "18")));
+
+        var dashboard = service.dashboard();
+
+        assertThat(dashboard.cost().availability()).isEqualTo(Availability.AVAILABLE);
+        assertThat(dashboard.cost().value()).isEqualByComparingTo("36.00");
+        assertThat(dashboard.patrimony().availability()).isEqualTo(Availability.UNAVAILABLE);
+        assertThat(dashboard.patrimony().value()).isNull();
+        assertThat(dashboard.unrealizedResult().availability()).isEqualTo(Availability.UNAVAILABLE);
+        assertThat(dashboard.unrealizedResultPercentage().availability()).isEqualTo(Availability.UNAVAILABLE);
+        assertThat(dashboard.positions()).singleElement().satisfies(detail -> {
+            assertThat(detail.quoteProvenance().availability()).isEqualTo(Availability.UNAVAILABLE);
+            assertThat(detail.currentQuote().reason()).isEqualTo("QUOTE_PROVENANCE_UNAVAILABLE");
+            assertThat(detail.currentQuote().value()).isNull();
+        });
+    }
+
     @Test void missingExchangeMakesEveryMixedCurrencyConsolidatedTotalUnavailable() {
         when(positions.findAllDetailed(any())).thenReturn(List.of(position(1L,
                 asset(1L, "AAPL", "AMERICANO", "USD", "100", NOW.minusSeconds(60)), broker(), 2, "90")));

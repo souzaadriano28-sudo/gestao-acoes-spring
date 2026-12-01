@@ -106,7 +106,11 @@ public class CvmIntermediaryRegistryAdapter implements RegulatoryRegistryPort {
             char character = line.charAt(i);
             if (character == '"') {
                 if (quoted && i + 1 < line.length() && line.charAt(i + 1) == '"') { current.append('"'); i++; }
-                else quoted = !quoted;
+                else if (quoted || current.isEmpty()) {
+                    quoted = !quoted;
+                } else {
+                    throw new IllegalStateException("Unexpected quote in unquoted CVM field");
+                }
             } else if (character == ';' && !quoted) { values.add(current.toString()); current.setLength(0); }
             else current.append(character);
         }

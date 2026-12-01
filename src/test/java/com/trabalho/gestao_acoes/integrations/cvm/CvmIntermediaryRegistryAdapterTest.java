@@ -71,6 +71,20 @@ class CvmIntermediaryRegistryAdapterTest {
         assertThat(adapter.load().referenceAt()).isEqualTo(NOW);
     }
 
+    @Test
+    void rejectsArchiveWithQuotesInsideAnUnquotedEvidenceId() throws Exception {
+        CvmRegistryClient client = mock(CvmRegistryClient.class);
+        byte[] body = archive("TP_PARTIC;CNPJ;SIT;CD_CVM\n"
+                + "CORRETORAS;02.332.886/0001-04;CANCELADA;12\"3\"\n");
+        when(client.download()).thenReturn(ResponseEntity.ok(body));
+        var adapter = new CvmIntermediaryRegistryAdapter(client, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertThatThrownBy(adapter::load)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Invalid official CVM dataset")
+                .hasRootCauseMessage("Unexpected quote in unquoted CVM field");
+    }
+
     private static byte[] archive(String content) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes, Charset.forName("windows-1252"))) {

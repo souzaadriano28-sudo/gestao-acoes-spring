@@ -22,7 +22,7 @@ class LiquibaseMigrationTest {
     void emptyDatabaseMigratesOnceAndReleasesTheLock() throws Exception {
         try (Fixture fixture = fixture()) {
             fixture.liquibase.update();
-            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(15);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(16);
             assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOGLOCK WHERE LOCKED = FALSE")).isEqualTo(1);
             assertThat(fixture.tableExists("ACAO")).isTrue();
             assertThat(fixture.tableExists("CORRETORA")).isTrue();
@@ -39,7 +39,7 @@ class LiquibaseMigrationTest {
             assertThat(fixture.columnExists("TRANSACAO", "RESULTADO_REALIZADO")).isTrue();
 
             fixture.liquibase.update();
-            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(15);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(16);
         }
     }
 
@@ -51,7 +51,7 @@ class LiquibaseMigrationTest {
             assertThatThrownBy(fixture.liquibase::validate)
                     .isInstanceOf(CommandExecutionException.class)
                     .hasCauseInstanceOf(ValidationFailedException.class);
-            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(15);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(16);
         }
     }
 
@@ -59,11 +59,11 @@ class LiquibaseMigrationTest {
     void disposableInitialSchemaRollsBackAndCanBeAppliedAgain() throws Exception {
         try (Fixture fixture = fixture()) {
             fixture.liquibase.update();
-            fixture.liquibase.rollback(15, "");
+            fixture.liquibase.rollback(16, "");
             assertThat(fixture.tableExists("ACAO")).isFalse();
             assertThat(fixture.tableExists("ADMIN_USER")).isFalse();
             fixture.liquibase.update();
-            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(15);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(16);
         }
     }
 
@@ -76,12 +76,13 @@ class LiquibaseMigrationTest {
 
             fixture.liquibase.update();
 
-            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(15);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM DATABASECHANGELOG")).isEqualTo(16);
             assertThat(fixture.text("SELECT regulatory_status FROM corretora WHERE cnpj = '12345678000199'"))
                     .isEqualTo("NOT_CHECKED");
             assertThat(fixture.scalar("SELECT COUNT(*) FROM corretora WHERE validada_na_cvm = TRUE")).isEqualTo(1);
             assertThat(fixture.scalar("SELECT COUNT(*) FROM exchange_rate_snapshot")).isZero();
             assertThat(fixture.scalar("SELECT COUNT(*) FROM user_account")).isEqualTo(1);
+            assertThat(fixture.scalar("SELECT COUNT(*) FROM user_account WHERE role_user = TRUE AND role_admin = FALSE AND password_hash = 'hash'")).isEqualTo(1);
             assertThat(fixture.scalar("SELECT COUNT(*) FROM portfolio")).isEqualTo(1);
             assertThat(fixture.scalar("SELECT COUNT(*) FROM corretora WHERE owner_id = 1")).isEqualTo(1);
             fixture.execute("INSERT INTO user_account (username, email, password_hash, enabled, failed_attempts, created_at, updated_at, version) VALUES ('next-user', 'next@atlas.local', 'hash', TRUE, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)");
